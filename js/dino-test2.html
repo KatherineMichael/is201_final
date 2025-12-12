@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brachiosaurus Neck Growth Game - Finalized V14 (Corrected Percentage Scaling)</title>
+    
+    <style>
+        :root {
+            --dino-width: 50px;
+            --dino-height: 50px;
+            --base-neck-height: 40px;
+            --leaf-size-small: 15px;
+            --leaf-size-medium: 20px;
+            --leaf-size-large: 25px;
+            --game-height: 600px; 
+            --game-width: 800px; 
+            --ground-height: 50px;
+            --dino-color: #4A90E2; 
+            --dino-body-color: #357ABD;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: sans-serif;
+            background-color: #f0f0f0;
+        }
+
+        #game-container {
+            border: 5px solid #333;
+            position: relative;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        #game-area {
+            width: var(--game-width);
+            height: var(--game-height);
+            position: relative;
+            overflow: hidden;
+            background-color: #87CEEB;
+        }
+        
+        /* --- Background/Scoring Unchanged --- */
+        #sky { position: absolute; top: 0; left: 0; width: 100%; height: calc(100% - var(--ground-height)); background: linear-gradient(to top, #95d5e5 50%, #87CEEB 100%); }
+        #sun { position: absolute; top: 20px; right: 20px; width: 50px; height: 50px; background-color: #FFEB3B; border-radius: 50%; box-shadow: 0 0 20px #FFEB3B, 0 0 30px rgba(255, 255, 0, 0.5); }
+        .cloud { position: absolute; background: white; border-radius: 50%; box-shadow: 10px 10px 5px rgba(0, 0, 0, 0.1); animation: moveClouds linear infinite; }
+        .cloud-1 { top: 50px; left: 10%; width: 60px; height: 30px; animation-duration: 40s; }
+        .cloud-2 { top: 100px; left: 40%; width: 80px; height: 40px; animation-duration: 60s; }
+        @keyframes moveClouds { from { transform: translateX(0); } to { transform: translateX(-1000px); } }
+        #ground { position: absolute; bottom: 0; width: 100%; height: var(--ground-height); background-color: #8BC34A; border-top: 5px solid #689F38; z-index: 5; }
+
+        /* --- Tree Styling (Unchanged) --- */
+        .tree { position: absolute; bottom: var(--ground-height); z-index: 3; height: calc(100% - var(--ground-height)); }
+        .tree-trunk { width: 30px; height: 100%; background-color: #795548; position: absolute; bottom: 0; left: 0; border-radius: 5px 5px 0 0; }
+        .tree-branch { position: absolute; background-color: #795548; border-radius: 50%; transform-origin: 0 50%; z-index: 4; }
+        .branch-left { width: 80px; height: 10px; top: 100px; left: -70px; transform: rotate(-30deg); }
+        .branch-right { width: 100px; height: 10px; top: 250px; left: 30px; transform: rotate(10deg); }
+        .branch-top { width: 60px; height: 8px; top: 50px; left: -10px; transform: rotate(0deg); }
+
+        /* --- Dino Styling (Unchanged) --- */
+        #dino { position: absolute; bottom: var(--ground-height); left: calc(var(--game-width) / 2 - var(--dino-width) / 2); width: var(--dino-width); height: calc(var(--dino-height) + var(--base-neck-height)); display: flex; flex-direction: column; align-items: center; z-index: 6; transition: left 0.1s linear; }
+        #dino-body { width: 100%; height: 30px; background-color: var(--dino-body-color); border-radius: 50% / 100% 100% 0 0; position: absolute; bottom: 0; }
+        #dino-legs { width: 100%; height: 20px; position: absolute; bottom: -20px; background-color: var(--dino-body-color); }
+        #dino-neck { width: 15px; background-color: var(--dino-color); position: absolute; bottom: 30px; height: var(--base-neck-height); border-radius: 10px 10px 0 0; }
+        #dino-head { width: 25px; height: 25px; background-color: var(--dino-color); border-radius: 50%; position: absolute; top: 0; left: calc(50% - 12.5px); z-index: 7; }
+
+        /* --- Leaf/Overlay Styling (Unchanged) --- */
+        .leaf { position: absolute; border-radius: 50%; background-color: #8BC34A; box-shadow: 0 0 5px rgba(0, 0, 0, 0.5); z-index: 4; transition: opacity 0.3s; }
+        .leaf.size-small { width: var(--leaf-size-small); height: var(--leaf-size-small); }
+        .leaf.size-medium { width: var(--leaf-size-medium); height: var(--leaf-size-medium); }
+        .leaf.size-large { width: var(--leaf-size-large); height: var(--leaf-size-large); }
+        .leaf.poisonous { 
+            background-color: #FFEB3B; 
+        } 
+        
+        #score-board { position: absolute; top: 0; left: 0; width: 100%; background-color: rgba(0, 0, 0, 0.7); color: white; padding: 5px 10px; box-sizing: border-box; display: flex; justify-content: space-between; z-index: 10; }
+        #overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.8); color: white; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; z-index: 20; }
+        #restart-button { padding: 10px 20px; font-size: 1em; cursor: pointer; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="score-board">
+            <p>Neck Length: <span id="neck-length">0</span> ft</p>
+            <p>High Score: <span id="high-score">0</span> ft</p>
+        </div>
+        
+        <div id="game-area">
+            <div id="sky">
+                <div id="sun"></div>
+                <div class="cloud cloud-1"></div>
+                <div class="cloud cloud-2"></div>
+            </div>
+            
+            <div id="dino">
+                <div id="dino-neck"></div>
+                <div id="dino-head"></div>
+                <div id="dino-body"></div>
+                <div id="dino-legs"></div>
+            </div>
+            
+            <div id="ground"></div>
+        </div>
+
+        <div id="overlay">
+            <h1>Brachiosaurus Growth Game</h1>
+            <p id="message">Press **SPACE** to Start!</p>
+            <button id="restart-button" style="display:none;">Restart Game</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Game Configuration & Elements (Unchanged) ---
+        const GAME_AREA = document.getElementById('game-area');
+        const DINO = document.getElementById('dino');
+        const DINO_HEAD = document.getElementById('dino-head'); 
+
+        const SCORE_DISPLAY = document.getElementById('neck-length');
+        const HIGH_SCORE_DISPLAY = document.getElementById('high-score');
+        const OVERLAY = document.getElementById('overlay');
+        const MESSAGE = document.getElementById('message');
+        const RESTART_BUTTON = document.getElementById('restart-button');
+        const GROUND_HEIGHT = 50;
+
+        // Constants (Unchanged)
+        const DINO_WIDTH = 50;
+        const DINO_BODY_HEIGHT = 30;
+        const DINO_LEGS_HEIGHT = 20;
+        const DINO_HEAD_HEIGHT = 25; 
+        const INITIAL_NECK_HEIGHT_PX = 40;
+        const FEET_PER_PX = 0.05; 
+        const MOVE_SPEED = 15;
+        const MAX_GAME_HEIGHT = 600; 
+        const REACH_RANGE_OFFSET_PX = 10; 
+
+        const GROWTH_RATES = { small: 0.5, medium: 1, large: 1.5 };
+
+        // Game State Variables (Unchanged)
+        let neckLengthPx = INITIAL_NECK_HEIGHT_PX;
+        let neckLengthFeet = neckLengthPx * FEET_PER_PX;
+        let dinoX = GAME_AREA.clientWidth / 2 - DINO_WIDTH / 2;
+        let isGameOver = true;
+        let leaves = [];
+
+        // --- Tree Generation & Utility Functions (Unchanged) ---
+        const BRANCH_DATA = [
+            { class: 'branch-left', trunkYOffset: 100 }, 
+            { class: 'branch-right', trunkYOffset: 250 },
+            { class: 'branch-top', trunkYOffset: 450 }
+        ];
+
+        function generateTrees() {
+            document.querySelectorAll('.tree').forEach(t => t.remove());
+
+            const positions = [100, 350, 600]; 
+            
+            positions.forEach(xPos => {
+                const tree = document.createElement('div');
+                tree.classList.add('tree');
+                tree.style.left = xPos + 'px';
+                
+                const trunk = document.createElement('div');
+                trunk.classList.add('tree-trunk');
+                tree.appendChild(trunk);
+
+                BRANCH_DATA.forEach(data => {
+                    const branch = document.createElement('div');
+                    branch.classList.add('tree-branch', data.class);
+                    branch.style.bottom = data.trunkYOffset + 'px'; 
+                    tree.appendChild(branch);
+                });
+
+                GAME_AREA.appendChild(tree);
+            });
+        }
+
+        function getHighScore() { return localStorage.getItem('dinoHighScore') || 0; }
+        function updateHighScore(score) {
+            const currentHigh = getHighScore();
+            if (score > currentHigh) {
+                localStorage.setItem('dinoHighScore', score);
+                HIGH_SCORE_DISPLAY.textContent = score.toFixed(1);
+            }
+        }
+
+        function updateDinoPosition() {
+            const totalDinoHeight = DINO_BODY_HEIGHT + neckLengthPx + DINO_LEGS_HEIGHT;
+            DINO.style.left = dinoX + 'px';
+            DINO.style.height = totalDinoHeight + 'px';
+            document.getElementById('dino-neck').style.height = neckLengthPx + 'px';
+
+            neckLengthFeet = neckLengthPx * FEET_PER_PX;
+            SCORE_DISPLAY.textContent = neckLengthFeet.toFixed(1);
+
+            if (totalDinoHeight >= (MAX_GAME_HEIGHT - GROUND_HEIGHT)) {
+                endGame(true); 
+            }
+        }
+
+        function moveDino(direction) {
+            if (isGameOver) return;
+            if (direction === 'left') {
+                dinoX = Math.max(0, dinoX - MOVE_SPEED);
+            } else if (direction === 'right') {
+                dinoX = Math.min(GAME_AREA.clientWidth - DINO_WIDTH, dinoX + MOVE_SPEED);
+            }
+            updateDinoPosition();
+        }
+
+        function checkCollisionAndEat() {
+            if (isGameOver) return;
+
+            const headRect = DINO_HEAD.getBoundingClientRect(); 
+            const headCollisionRect = {
+                top: headRect.top,
+                bottom: headRect.bottom, 
+                left: headRect.left, 
+                right: headRect.right
+            };
+
+            let leafEaten = false;
+            let leafWasPoisonous = false;
+            let grew = false;
+
+            const collidedLeaf = leaves.find(leaf => {
+                if (leaf.style.opacity === '0') return false; 
+                const leafRect = leaf.getBoundingClientRect();
+                
+                return !(
+                    leafRect.right < headCollisionRect.left || 
+                    leafRect.left > headCollisionRect.right || 
+                    leafRect.bottom < headCollisionRect.top || 
+                    leafRect.top > headCollisionRect.bottom
+                );
+            });
+
+            if (collidedLeaf) {
+                leafEaten = true;
+                collidedLeaf.style.opacity = '0'; 
+
+                if (collidedLeaf.classList.contains('poisonous')) {
+                    leafWasPoisonous = true;
+                } else {
+                    const sizeClass = Array.from(collidedLeaf.classList).find(c => c.startsWith('size-'));
+                    const growthFeet = GROWTH_RATES[sizeClass.replace('size-', '')];
+                    const growthPx = growthFeet / FEET_PER_PX;
+                    
+                    neckLengthPx += growthPx;
+                    updateDinoPosition();
+                    grew = true;
+                }
+            }
+            
+            if (leafWasPoisonous) {
+                endGame(false);
+                return;
+            }
+
+            if (leafEaten) {
+                setTimeout(() => {
+                    collidedLeaf.remove();
+                    leaves = leaves.filter(leaf => leaf !== collidedLeaf);
+
+                    if (grew) {
+                        leaves.forEach(leaf => leaf && leaf.remove());
+                        leaves = [];
+                        spawnLeaves();
+                    }
+                }, 400); 
+            }
+        }
+
+        // --- Leaf Spawning Logic (CORRECTED) ---
+
+        const BASE_TOTAL_LEAVES = 20; // Total leaves per spawn cycle (satisfies 5-10 more leaves)
+        const MAX_FEET_FOR_50_PERCENT = 15; // The neck length at which the ratio caps at 50%
+
+        function getPoisonousPercentage() {
+            const minPercentage = 0.10; // Start at 10%
+            const maxPercentage = 0.50; // Cap at 50%
+            
+            // Calculate a scaling factor from 0 to 1 based on current neck length
+            const scalingFactor = Math.min(1, neckLengthFeet / MAX_FEET_FOR_50_PERCENT);
+            
+            // Interpolate the percentage between min and max
+            let percentage = minPercentage + scalingFactor * (maxPercentage - minPercentage);
+            
+            return percentage; 
+        }
+
+        function spawnLeaves() {
+            
+            let numPoisonous;
+            let numRegular;
+            
+            // Rule 1: At the very beginning, ensure only one yellow leaf
+            const isInitialSpawn = (neckLengthPx === INITIAL_NECK_HEIGHT_PX);
+
+            if (isInitialSpawn) {
+                numPoisonous = 1;
+                numRegular = BASE_TOTAL_LEAVES - 1;
+            } else {
+                // Rule 3 & 4: Use the percentage scaling for all subsequent spawns
+                const percentage = getPoisonousPercentage();
+                
+                // Calculate based on the percentage, ensuring at least 1 poisonous leaf after the initial state.
+                numPoisonous = Math.max(1, Math.round(BASE_TOTAL_LEAVES * percentage));
+                numRegular = BASE_TOTAL_LEAVES - numPoisonous;
+            }
+
+            // Ensure the total leaf count is consistent (useful for debugging)
+            if (numPoisonous + numRegular !== BASE_TOTAL_LEAVES) {
+                numRegular = BASE_TOTAL_LEAVES - numPoisonous;
+            }
+
+            const trees = document.querySelectorAll('.tree');
+            if (trees.length === 0) return;
+
+            // DYNAMIC HEIGHT CALCULATION (Unchanged)
+            const totalDinoHeight = DINO_BODY_HEIGHT + neckLengthPx + DINO_LEGS_HEIGHT;
+            const dinoTopY = MAX_GAME_HEIGHT - GROUND_HEIGHT - totalDinoHeight;
+            const headCenterY = dinoTopY + (DINO_HEAD_HEIGHT / 2);
+            const spawnRangeMinY = headCenterY - REACH_RANGE_OFFSET_PX; 
+            const spawnRangeMaxY = headCenterY + REACH_RANGE_OFFSET_PX;
+            const spawnRangeHeight = spawnRangeMaxY - spawnRangeMinY;
+
+            function getRandomReachableY() {
+                return Math.min(
+                    MAX_GAME_HEIGHT - GROUND_HEIGHT - 20, 
+                    Math.max(
+                        10, 
+                        spawnRangeMinY + Math.random() * spawnRangeHeight
+                    )
+                );
+            }
+
+            // 1. Spawn Regular Leaves 
+            for (let i = 0; i < numRegular; i++) {
+                const leaf = document.createElement('div');
+                const sizeKeys = Object.keys(GROWTH_RATES);
+                const randomSize = sizeKeys[Math.floor(Math.random() * sizeKeys.length)];
+                
+                leaf.classList.add('leaf', `size-${randomSize}`);
+                
+                let leafX;
+                const treeIndex = i % trees.length; 
+                const treeX = parseFloat(trees[treeIndex].style.left);
+                
+                leafX = treeX + 15 + (Math.random() * 140) - 70; 
+
+                leaf.style.left = leafX + 'px'; 
+                leaf.style.top = getRandomReachableY() + 'px'; 
+
+                GAME_AREA.appendChild(leaf);
+                leaves.push(leaf);
+            }
+
+            // 2. Spawn Poisonous Leaves 
+            for (let i = 0; i < numPoisonous; i++) {
+                const leaf = document.createElement('div');
+                leaf.classList.add('leaf', 'poisonous', 'size-medium');
+
+                let leafY = getRandomReachableY();
+
+                leaf.style.top = leafY + 'px';
+                leaf.style.left = Math.random() * (GAME_AREA.clientWidth - 30) + 'px';
+
+                GAME_AREA.appendChild(leaf);
+                leaves.push(leaf);
+            }
+        }
+
+        // --- Game Control Functions (Unchanged) ---
+
+        function startGame() {
+            if (!isGameOver) return; 
+            isGameOver = false;
+            OVERLAY.style.display = 'none';
+
+            // Reset neck length and position
+            neckLengthPx = INITIAL_NECK_HEIGHT_PX;
+            dinoX = GAME_AREA.clientWidth / 2 - DINO_WIDTH / 2;
+            updateDinoPosition();
+            updateHighScore(neckLengthFeet);
+
+            leaves.forEach(leaf => leaf && leaf.remove());
+            leaves = [];
+
+            spawnLeaves();
+        }
+
+        function endGame(win) {
+            isGameOver = true;
+            updateHighScore(neckLengthFeet);
+
+            if (win) {
+                MESSAGE.innerHTML = `🌟 **YOU WIN!** You reached the top! Your score: **${neckLengthFeet.toFixed(1)} ft**`;
+            } else {
+                MESSAGE.innerHTML = `⚠️ **GAME OVER!** You ate a poisonous leaf. Final length: **${neckLengthFeet.toFixed(1)} ft**`;
+            }
+
+            RESTART_BUTTON.style.display = 'block';
+            OVERLAY.style.display = 'flex';
+        }
+
+        // --- Event Listeners and Initialization (Unchanged) ---
+
+        document.addEventListener('keydown', (e) => {
+            if (isGameOver) {
+                if (e.code === 'Space') {
+                    startGame();
+                }
+                return;
+            }
+
+            switch (e.code) {
+                case 'ArrowLeft': e.preventDefault(); moveDino('left'); break;
+                case 'ArrowRight': e.preventDefault(); moveDino('right'); break;
+                case 'Space': e.preventDefault(); checkCollisionAndEat(); break;
+            }
+        });
+
+        RESTART_BUTTON.addEventListener('click', startGame);
+
+        function init() {
+            HIGH_SCORE_DISPLAY.textContent = getHighScore();
+            
+            generateTrees();
+            updateDinoPosition();
+
+            MESSAGE.textContent = 'Press SPACE to Start!';
+            RESTART_BUTTON.style.display = 'none';
+        }
+
+        init();
+    </script>
+</body>
+</html>

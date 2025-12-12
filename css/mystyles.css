@@ -1,0 +1,81 @@
+body{
+    background-color: navy;
+}
+h1{
+    font-family: 'Times New Roman', cursive, sans-serif;
+    color: rgb(255, 255, 255);
+    text-align: center;
+}
+h2{
+    font-family: 'Times New Roman', cursive, sans-serif;
+    color: rgb(255, 255, 255);
+}
+h3{
+    font-family: 'Times New Roman', cursive, sans-serif;
+    color: rgb(191, 191, 191);
+    font-size: 20px;
+}
+h4{
+    font-family: 'Times New Roman', cursive, sans-serif;
+    color: rgb(148, 148, 148);
+    font-size: 16px;
+}
+h5{
+    font-family: 'Times New Roman', cursive, sans-serif;
+    color: rgb(191, 191, 191);
+    font-size: 14px;
+}
+h6{
+    font-family: 'Times New Roman', cursive, sans-serif;
+    color: white;
+    font-size: 18px;
+}
+h7{
+    display: block;
+    font-family: 'Times New Roman', cursive, sans-serif;
+    color: white;
+    text-align: center;
+    font-size: 16px;
+}
+a{
+    display: block;
+    font-family: 'Times New Roman', cursive, sans-serif;
+    color: rgb(255, 255, 255);
+    text-align: center;
+}
+.CSfont{
+    font-family: 'Times New Roman', cursive, sans-serif !important;
+}
+.nav-link{
+    display: inline-block;
+    font-family: 'Times New Roman', cursive, sans-serif;
+    color: rgb(255, 255, 255);
+    font-size: 20px;
+    text-decoration: none;
+    text-align: right;
+}
+.navbar {
+    text-align: right;
+    background-color: rgb(175, 175, 175);
+}
+.center-img {
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+}
+footer{
+    background-color: white;
+}
+p{
+    font-family: 'Times New Roman', cursive, sans-serif;
+    color: white;
+    font-size: 22px;
+    text-align: center;
+    margin-left: 200px;
+    margin-right: 200px;
+}
+iframe{
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+}
